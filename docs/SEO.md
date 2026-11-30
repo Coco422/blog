@@ -178,7 +178,12 @@ Codex 自动化 `seo-geo` 每周六运行，只读。报告应包含：
 - 干净 production 构建后的 `scripts/seo_audit.py` 结果
 - 线上首页/最新文的 robots、canonical、JSON-LD、HTTP 状态
 - 若能登录：Search Console 的索引数量、未编入原因、sitemap 状态、近 7 天展示/点击/排名
+- Bing Webmaster（若已登录）：选择 `https://blog.anluoying.com/` 资源，记录验证状态、索引数量及较上次变化、抓取/索引错误、sitemap 处理状态/上次读取时间/发现 URL 数，以及后台可提供的近 7 天对前 7 天的点击、展示、CTR、平均排名和主要查询/页面变化。注明报告更新时间与统计范围，缺失指标标为不可用；只读抽查首页和近期新增/更新文章的已有索引报告，不触发提交、请求编入索引、重新验证或新扫描。
+- Bing 公开检查：核对本文章节记录的独立验证 CNAME 解析；以 bingbot UA 检查首页、近期代表文章、robots.txt 和 sitemap.xml 的 HTTP 状态及索引指令。UA 请求成功只证明该请求可访问，不能证明真实 Bingbot 已抓取或已收录。
+- IndexNow：从 `static/<32 位公钥>.txt` 定位公开验证文件，核对线上 200、正文与本地一致、robots 允许访问及 `X-Robots-Tag: noindex`；若后台已有报告，只读记录近期通知与错误。巡检不运行 `indexnow_submit.py --submit`，不定时全量提交；通知接收成功不能当作已抓取或已收录。
 - GEO：`llms.txt` 链接是否仍指向可索引原创页，近期文章是否答案前置、有环境/日期/边界
+
+Google 与 Bing 后台登录态分别记录；不可用时明确说明并继续公开检查，不用历史快照或其他搜索引擎的数据冒充当前后台数据。巡检结论回写自动化的 `memory.md`，便于后续比较变化。
 
 把“旧 URL 被 301”记为正常。P0 只留给线上不可抓取、错误 noindex、错误 canonical 或审计回归。
 
