@@ -70,6 +70,26 @@ python3 scripts/indexnow_submit.py --submit https://blog.anluoying.com/posts/exa
 
 2026-11-10 首次通知 sitemap 的 136 个 URL 返回 HTTP 202；稍后单独通知首页返回 HTTP 200，公钥验证已通过。IndexNow 的 200 代表收到通知，202 代表收到且仍待验证公钥，都不保证抓取或收录。协议与接收端见 [IndexNow 官方文档](https://www.indexnow.org/documentation)及 [官方 FAQ](https://www.indexnow.org/faq)。不额外创建定时全量提交任务。
 
+## Brave Search 与固定观察样本
+
+Brave 使用自己的搜索索引，可通过[官方 URL 提交表单](https://search.brave.com/submit-url)请求抓取或重新抓取；[官方社区的收录答复](https://community.brave.app/t/how-can-i-get-my-website-indexed-in-brave-search/651308)也指向此入口。提交前确认 URL 已上线、返回 200、使用自身 canonical、允许索引且位于 production sitemap。后续仅按需提交新增或实质更新的文章，不把提交编入每周巡检，不反复全量通知。
+
+2026-12-06 已逐一提交以下 6 个 URL，每个均在表单中显示 `Submitted` 和 `Success — Thank you for your submission.`，线上核验也均满足上述条件。这里只记录通知成功，真实抓取、搜索可见性和 AI 引用仍待分别观察。提交记录保存在本地 `sources/seo/2026-12-06/brave-submissions.json`。
+
+| ID | 固定页面 / canonical URL | 固定自然问题（用于搜索与 AI 引用抽样） |
+| --- | --- | --- |
+| home | [首页](https://blog.anluoying.com/) | 安落滢 Blog（品牌查询，仅用于搜索可见性） |
+| deepseek-deploy | [八卡 RTX 3090 部署 DeepSeek-V4-Flash](https://blog.anluoying.com/posts/deepseek-v4-flash-8x-rtx-3090/) | 八张 RTX 3090 部署 DeepSeek-V4-Flash，32K、64K 和 128K 上下文的显存与速度表现如何？ |
+| deepseek-compare | [DeepSeek-V4-Flash 硬件对比](https://blog.anluoying.com/posts/deepseek-v4-flash-rtx-3090-vs-rtx-pro-6000/) | 部署 DeepSeek-V4-Flash，八卡 RTX 3090 和双卡 RTX PRO 6000 在 Prefill、Decode 和并发上有什么差异？ |
+| qwen-deploy | [Qwen3.8-27B 部署实测](https://blog.anluoying.com/posts/qwen3.8-27b-vllm-sglang-dsh/) | Qwen3.8-27B 本地部署用 vLLM 还是 SGLang，单卡 Q4 和长上下文有哪些限制？ |
+| browser-automation | [浏览器自动化实测](https://blog.anluoying.com/posts/camoufoxpatchrightnodriver-%E6%9C%AC%E5%9C%B0%E5%AE%9E%E6%B5%8B/) | Camoufox、Patchright、Nodriver 用于网页采集时，反爬表现和适用边界有什么区别？ |
+| agent-memory | [从零开发 Agent（0）](https://blog.anluoying.com/posts/%E6%89%8B%E6%8A%8A%E6%89%8B%E6%95%99%E4%BD%A0%E4%BB%8E%E9%9B%B6%E5%BC%80%E5%8F%91%E4%B8%80%E4%B8%AA-agent0/) | 用 Responses API 开发多轮对话 Agent，如何管理服务端状态并保留完整 output Items？ |
+
+固定样本独立于 `llms.txt` 后续精选调整，变更时在本文说明日期和原因，避免周间更换样本造成虚假涨跌。可额外抽查过去 14 天内新增或实质更新的最多 2 篇可索引原创文章，单列为动态样本，不计入固定样本环比。
+
+- Brave 官方说明爬虫不使用可区分的独立 UA，且不会抓取 Googlebot 不可抓取的页面；不要编造 `Bravebot` 检查或据 UA 统计 Brave 抓取量。参见[爬虫说明](https://search.brave.com/help/brave-search-crawler)。
+- 截至 2026-12-06，[IndexNow 接收端列表](https://www.indexnow.org/faq)未列 Brave；现有 Bing / IndexNow 通知不能作为 Brave 已收录的证据。WDP 也不作为必需步骤，不为此更改用户浏览器隐私设置。
+
 ## Cloudflare Pages 环境
 
 Hugo 的 Production 与 Preview 必须使用不同环境值：
@@ -109,6 +129,18 @@ Hugo 的 Production 与 Preview 必须使用不同环境值：
 - Google Search 已不再展示 FAQ rich result，不为 SEO/GEO 默认生成 `FAQPage` schema。正文只在真实问题能帮助读者时保留可见 FAQ；若其他消费者需要结构化数据，先核对其最新官方要求。
 - 新发布的高价值原创实测文，评估后可替换 `static/llms.txt` 里的核心条目，不要把目录扩成全站列表。
 
+### 搜索爬虫与用户触发抓取
+
+| 用途 | 检查对象 | 证据与限制 |
+| --- | --- | --- |
+| 搜索发现 / 索引 | Googlebot、bingbot、OAI-SearchBot、Claude-SearchBot、PerplexityBot | 检查 robots 规则、HTTP 状态、重定向目标、meta robots、X-Robots-Tag、canonical、正文及 CDN 验证页 |
+| 用户触发读取 | ChatGPT-User、Claude-User、Perplexity-User | 单列可访问性；不把一次用户读取视为搜索收录或自然引用 |
+| 模型训练 | GPTBot、ClaudeBot | 与搜索用途分开；不以训练爬虫的 200 代替搜索检查，也不为 GEO 扩大训练授权 |
+
+生产 robots 当前通配允许抓取，不需要堆叠重复的 Allow 规则。规则含义与身份验证以 [OpenAI](https://developers.openai.com/api/docs/bots)、[Anthropic](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler)、[Perplexity](https://docs.perplexity.ai/docs/resources/perplexity-crawlers)官方说明为准；用户触发读取对 robots 的处理可能与索引爬虫不同。
+
+模拟 UA 请求只证明本次探测可访问。若有已授权的 CDN / 源站访问日志或安全分析，按供应商官方 IP 段或验证方式确认真实身份，记录近 7 天成功访问、最近访问时间、403 / 429 / challenge 及代表路径；没有日志就标为不可用。robots 允许不代表 CDN 已放行真实爬虫；HTML 返回 200 也要确认是文章正文而非验证页。巡检不修改 WAF、Bot Fight 或其他安全设置。
+
 ## 和常见 SEO/GEO 清单的对照
 
 对照 2026-08-19 这类公开清单（sitemap、robots、站长工具、标题描述、canonical、301、JSON-LD、速度、内链、llms.txt、openapi、Markdown 镜像、Brave、无障碍、外链）时，以本站已落地策略为准，不要按清单逐条补齐。
@@ -133,7 +165,7 @@ Hugo 的 Production 与 Preview 必须使用不同环境值：
 
 仍属站外或人工操作，不靠仓库自动完成：
 
-- Google Search Console、Bing Webmaster、Brave Search 提交与验证
+- Google Search Console、Bing Webmaster 的所有权验证和索引请求；Brave 的按需 URL 提交（已提交样本见上文）
 - Cloudflare Bot Fight / 预览域名是否误伤爬虫或形成第二套可索引域名
 - 无障碍（键盘、对比度、表单、ARIA）专项扫描
 - 高质量外链、Reddit / YouTube 等内容分发
@@ -182,6 +214,29 @@ Codex 自动化 `seo-geo` 每周六运行，只读。报告应包含：
 - Bing 公开检查：核对本文章节记录的独立验证 CNAME 解析；以 bingbot UA 检查首页、近期代表文章、robots.txt 和 sitemap.xml 的 HTTP 状态及索引指令。UA 请求成功只证明该请求可访问，不能证明真实 Bingbot 已抓取或已收录。
 - IndexNow：从 `static/<32 位公钥>.txt` 定位公开验证文件，核对线上 200、正文与本地一致、robots 允许访问及 `X-Robots-Tag: noindex`；若后台已有报告，只读记录近期通知与错误。巡检不运行 `indexnow_submit.py --submit`，不定时全量提交；通知接收成功不能当作已抓取或已收录。
 - GEO：`llms.txt` 链接是否仍指向可索引原创页，近期文章是否答案前置、有环境/日期/边界
+
+以下三项各用独立标题报告，不能只给一个 GEO 总分：
+
+### 搜索爬虫检查
+
+- 按上文区分搜索、用户触发读取与训练用途。以 5 种搜索 UA 检查首页、固定样本中的一篇轮换文章、最多 2 篇动态样本以及 robots.txt / sitemap.xml；用户触发读取的 3 种 UA 抽查同一篇文章。记录 robots 对目标路径的许可及响应中的状态、索引指令、canonical 和正文是否完整。逐篇轮换从 `memory.md` 记录位置继续。
+- 真实访问日志单独报告，不能以模拟 UA 推断真实访问，也不能从没有可用日志推断零访问。Brave 遵循其官方爬虫说明，不设虚构的独立 UA。
+
+### 搜索可见性
+
+- 优先在 Brave Search 实际结果页或明确使用 Brave 的已授权接口查询；使用中文、固定地区（首次使用默认地区并记录）、相同安全搜索设置。每周执行首页品牌查询、5 篇固定文章的线上完整标题查询，以及表中的 5 个固定自然问题；标题从实际 HTML 读取，不自行改写。动态样本另做完整标题查询。`site:blog.anluoying.com` 可作为补充诊断，不能当作完整收录数。
+- 每次仅检查前 10 条自然网页结果，记录查询原文、时间（Asia/Shanghai）、引擎、语言/地区/安全搜索、实际结果 URL、可见位置、是否命中目标 canonical，以及本站其他页面是否出现。区分“命中目标”“本站其他页”“前 10 条未观察到”“不可用”；未命中不等于未收录。
+- 仅从真实 Brave 结果建立 Brave 基线，不用其他搜索工具或 Google / Bing 结果冒充。验证码、限流、登录或接口权限阻塞时明确标为不可用，不自动绕过、不申请付费接口、不修改隐私设置。
+
+### AI 引用跟踪
+
+- 在可用的 ChatGPT 搜索、Claude 网页搜索和 Perplexity 中，分别执行表中 5 个固定自然问题，每个平台每题一次，使用全新且无上下文的会话与联网搜索模式。提问不附本站域名、文章 URL 或要求优先引用本站；打开指定 URL 的读取测试不能计为自然引用。
+- 记录平台、可见模型/模式（未显示则注明）、联网状态、时间、问题 ID、答案关键结论、实际引用的本站 URL、引用与原文是否一致及必要的短摘录/截图。区分“明确来源链接”“只提到站名”“未引用”“不可用”；其他网站的转载不能计为本站引用。无法确认联网或看不到来源时，不计入可比较样本。
+- 每个平台单列完成数 / 计划 5 题和明确引用本站的题数 / 有效完成题数；某题多次引用只计一道命中，同时列出目标文章与实际被引文章。不可用项不按零计算；仅在题目、平台、模式、设置与分母一致时比较环比，平台切换或模型变化应注明。单次抽样波动不能直接归因于 SEO 改动。
+
+每次运行把逐项记录保存到本地 `sources/seo/<Asia-Shanghai-日期>/geo-observations.json`（同日重跑以时间后缀区分），包含 `checked_at`、固定样本版本 `2026-12-06`、上述查询/爬虫/引用字段、证据路径或实际来源 URL、不可用原因及可比较的上次记录路径；截图与审计输出也放该目录。`memory.md` 仅保留摘要、轮换位置与证据路径，不把原始结果复制成另一份策略文档。这些工作材料不发布为站点路径。
+
+每周巡检仍不提交 Brave URL、IndexNow 通知或请求编入索引，也不自动改文案、安全设置或注册服务。分别报告“通知回执、模拟可访问、已验证真实抓取、搜索可见、AI 明确引用”，不将其合并为“已收录”。本次仅建立提交记录，搜索与引用基线由首次实际完成的对应检查建立。
 
 Google 与 Bing 后台登录态分别记录；不可用时明确说明并继续公开检查，不用历史快照或其他搜索引擎的数据冒充当前后台数据。巡检结论回写自动化的 `memory.md`，便于后续比较变化。
 
